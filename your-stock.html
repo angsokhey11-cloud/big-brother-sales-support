@@ -521,7 +521,22 @@ function saveSession(v){session=v||null;try{if(!v){localStorage.removeItem(SESSI
 async function parse(r){const t=await r.text();let b={};try{b=t?JSON.parse(t):{}}catch(_){b={message:t}}if(!r.ok)throw new Error(b.message||b.error_description||b.error||('Request failed ('+r.status+')'));return b}
 async function refreshSession(){const c=readSession();if(!c?.refresh_token)throw new Error('Please sign in to BIG BROTHER Dashboard first.');const r=await fetch(SUPABASE_URL+'/auth/v1/token?grant_type=refresh_token',{method:'POST',headers:{apikey:SUPABASE_KEY,'Content-Type':'application/json'},body:JSON.stringify({refresh_token:c.refresh_token}),cache:'no-store'});const n=await parse(r);saveSession(n);return n}
 async function ensureSession(){session=readSession();if(!session?.access_token)throw new Error('Please sign in to BIG BROTHER Dashboard first.');if(session.expires_at&&Number(session.expires_at)<Math.floor(Date.now()/1000)+45)await refreshSession();return session}
-async function rpc(name,args={}){await ensureSession();const call=()=>fetch(SUPABASE_URL+'/rest/v1/rpc/'+name,{method:'POST',headers:{apikey:SUPABASE_KEY,Authorization:'Bearer '+session.access_token,'Content-Type':'application/json'},body:JSON.stringify(args),cache:'no-store'});let r=await call();if(r.status===401){await refreshSession();r=await call()}return parse(r)}
+async function liveStockRpc(name,args={}){await ensureSession();const call=()=>fetch(SUPABASE_URL+'/rest/v1/rpc/'+name,{method:'POST',headers:{apikey:SUPABASE_KEY,Authorization:'Bearer '+session.access_token,'Content-Type':'application/json'},body:JSON.stringify(args),cache:'no-store'});let r=await call();if(r.status===401){await refreshSession();r=await call()}return parse(r)}
+async function rpc(name,args={}){
+  const host=window.parent?.BBMobileOfflineWorkspaceV1||window.parent?.parent?.BBMobileOfflineWorkspaceV1;
+  const routes={bb_sales_support_your_stock:'stock-base',bb_sales_support_my_stock:'stock-my',bb_sales_support_admin_your_stock:'stock-admin',bb_sales_support_batch_adjustment_totals:'stock-adjust',bb_sales_support_batch_carryforward_totals:'stock-carry'};
+  const user=host?.currentUserId(), batch=String(args.p_batch_id||'').trim(), route=routes[name];
+  const value=await liveStockRpc(name,args);
+  if(route&&user&&host.currentUserId()===user&&session?.user?.id===user&&value?.success&&batch.length<=160){
+    const returned=String(value.batchId||value.selectedBatch?.batchId||'').trim();
+    if(!batch||returned===batch){
+      await host.write('offline-staff-v12::'+route+'::'+(batch||'DEFAULT'),value);
+      if(!batch&&returned&&['stock-my','stock-admin'].includes(route))await host.write('offline-staff-v12::'+route+'::'+returned,value);
+      if(!batch&&['stock-my','stock-admin'].includes(route))await host.write('offline-staff-v12::stock-ready::DEFAULT',{success:true});
+    }
+  }
+  return value;
+}
 function dateText(v){if(!v)return'-';const m=clean(v).match(/^(\d{4})-(\d{2})-(\d{2})$/);if(m){const months=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];const month=Number(m[2]);if(month>=1&&month<=12)return m[3]+'-'+months[month-1]+'-'+m[1]}const d=new Date(v);return Number.isNaN(d.getTime())?clean(v):d.toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric',timeZone:'Asia/Phnom_Penh'}).replace(/ /g,'-')}
 function dateTime(v){if(!v)return'-';const d=new Date(v);return Number.isNaN(d.getTime())?clean(v):dateText(v)+' · '+d.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})}
 function generatedTime(v){if(!v)return'Now';const s=clean(v);const d=new Date(s.replace(' ','T')+'+07:00');return Number.isNaN(d.getTime())?s:dateText(s)+' · '+d.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})}
