@@ -510,25 +510,8 @@ html,body{margin:0;min-height:100%;background:#eef3f8;font-family:Arial,sans-ser
           }catch(_){}
         }
 
-        const BB_CALC_PRODUCT_ORDER=[
-          'KIR3-2L','KIRB-2L','KIR0-830','KIR3-830',
-          'FF-2L','AF-2L','VP-2L','OM-2L',
-          'GF-190','GF-1L','GFJ-1L',
-          'KIRP-Y135','KIRS-Y135','KIRV-Y135',
-          'CH-O220','CHM-220','CHP-220','CHS-220','CHT-220'
-        ];
-        const BB_CALC_PRODUCT_RANK=new Map(
-          BB_CALC_PRODUCT_ORDER.map((code,index)=>[code,index])
-        );
-        const BB_CALC_GROUP_ORDER=[
-          'KIR-2L-GRP','KIR-830-GRP',
-          'FF-2L','AF-2L','VP-2L','OM-2L',
-          'GF-190','GF-1L','GFJ-1L',
-          'KIR-135-GRP','CMP-220ML-GRP'
-        ];
-        const BB_CALC_GROUP_RANK=new Map(
-          BB_CALC_GROUP_ORDER.map((code,index)=>[code.toUpperCase(),index])
-        );
+        const BB_CALC_PRODUCT_RANK={has:code=>Boolean(window.BBProductOrder?.map.has(code)),get:code=>window.BBProductOrder?.map.get(code)??9999};
+        const BB_CALC_GROUP_RANK={has:code=>Boolean(window.BBProductOrder?.map.has(code)),get:code=>window.BBProductOrder?.map.get(code)??9999};
         let bbCalcUseGroups=readCalcGroupPreference();
         let bbCalcQuickProducts=[];
         let bbCalcQuickScope={openBatchCount:0,items:[]};
@@ -830,6 +813,7 @@ html,body{margin:0;min-height:100%;background:#eef3f8;font-family:Arial,sans-ser
             }
 
             const bootstrap=await adapter.bootstrap(!!force);
+            await import('../big-brother-products-editor/company-product-order.js?v=20261221-order1').then(()=>window.BBProductOrder.ready()).catch(()=>null);
             bbCalcQuickProducts=Array.isArray(bootstrap?.products)
               ? bootstrap.products.slice()
               : [];
@@ -1220,24 +1204,9 @@ html,body{margin:0;min-height:100%;background:#eef3f8;font-family:Arial,sans-ser
   const clean=v=>String(v==null?'':v).trim();
   const num=v=>{const n=Number(v);return Number.isFinite(n)?n:0;};
 
-  const PRODUCT_ORDER=[
-    'KIR3-2L','KIRB-2L','KIR0-830','KIR3-830',
-    'FF-2L','AF-2L','VP-2L','OM-2L',
-    'GF-190','GF-1L','GFJ-1L',
-    'KIRP-Y135','KIRS-Y135','KIRV-Y135',
-    'CH-O220','CHM-220','CHP-220','CHS-220','CHT-220'
-  ];
-  const PRODUCT_RANK=new Map(PRODUCT_ORDER.map((code,index)=>[code,index]));
+  const PRODUCT_RANK={has:code=>Boolean(window.BBProductOrder?.map.has(code)),get:code=>window.BBProductOrder?.map.get(code)??9999};
 
-  const GROUP_ORDER=[
-    'KIR-2L-GRP','KIR-830-GRP',
-    'FF-2L','AF-2L','VP-2L','OM-2L',
-    'GF-190','GF-1L','GFJ-1L',
-    'KIR-135-GRP','CMP-220ML-GRP'
-  ];
-  const GROUP_RANK=new Map(
-    GROUP_ORDER.map((code,index)=>[code.toUpperCase(),index])
-  );
+  const GROUP_RANK={has:code=>Boolean(window.BBProductOrder?.map.has(code)),get:code=>window.BBProductOrder?.map.get(code)??9999};
 
   let products=[];
   let scope={openBatchCount:0,items:[]};
@@ -1561,6 +1530,7 @@ html,body{margin:0;min-height:100%;background:#eef3f8;font-family:Arial,sans-ser
       }
 
       const bootstrap=await adapter.bootstrap(!!force);
+            await import('../big-brother-products-editor/company-product-order.js?v=20261221-order1').then(()=>window.BBProductOrder.ready()).catch(()=>null);
       products=Array.isArray(bootstrap?.products)
         ? bootstrap.products.slice()
         : [];

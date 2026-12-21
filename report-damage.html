@@ -32,14 +32,7 @@ button:disabled{opacity:.6;cursor:wait}.actions{display:flex;gap:9px;align-items
 const URL='https://sjfhlaclgmkwwofzstok.supabase.co',KEY='sb_publishable_w762jR65CWwlO30fKQsYOw_6L9grx8S',SKEY='BB_SUPABASE_DEV_SESSION_V1';
 const $=id=>document.getElementById(id),num=x=>Number(x)||0,esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let batches=[],items=[],loading=false,session,isAdmin=false;
-const DEFAULT_PRODUCT_ORDER=[
- 'KIR3-2L','KIRB-2L','KIR0-830','KIR3-830',
- 'FF-2L','AF-2L','VP-2L','OM-2L',
- 'GF-190','GF-1L','GFJ-1L',
- 'KIRP-Y135','KIRS-Y135','KIRV-Y135',
- 'CH-O220','CHM-220','CHP-220','CHS-220','CHT-220'
-];
-const DEFAULT_PRODUCT_RANK=new Map(DEFAULT_PRODUCT_ORDER.map((code,i)=>[code,i]));
+const DEFAULT_PRODUCT_RANK={has:code=>Boolean(window.BBProductOrder?.map.has(code)),get:code=>window.BBProductOrder?.map.get(code)??9999};
 function productCompare(a,b){
  const aCode=String(a?.productCode||'').trim().toUpperCase(),bCode=String(b?.productCode||'').trim().toUpperCase();
  const aRank=DEFAULT_PRODUCT_RANK.get(aCode)??9999,bRank=DEFAULT_PRODUCT_RANK.get(bCode)??9999;
@@ -105,6 +98,7 @@ async function display(batchId){
  if(!batchId){$('context').hidden=true;$('products').textContent='No open assigned batch.';$('pending').textContent='';return}
  const [result,damaged]=await Promise.all([rpc(isAdmin?'bb_sales_support_admin_your_stock':'bb_sales_support_my_stock',{p_batch_id:batchId}),rpc('bb_batch_damage_pending',{p_batch_id:batchId})]);
  if(result.selectedBatch?.batchId!==batchId)throw Error('This batch is no longer assigned/open.');
+ await import('../big-brother-products-editor/company-product-order.js?v=20261221-order1').then(()=>window.BBProductOrder.ready()).catch(()=>null);
  items=Array.isArray(result.items)?result.items.slice().sort(productCompare):[];
  const currentDamage=new Map((damaged.items||[]).map(x=>[String(x.productCode||''),num(x.currentDamageQty)]));
  $('context').hidden=false;
